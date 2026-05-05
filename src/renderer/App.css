@@ -97,7 +97,7 @@
 }
 
 .font-selector,
-.font-size-selector {
+.font-size-input {
   padding: 4px 8px;
   border: 1px solid #d1d1d1;
   border-radius: 4px;
@@ -106,17 +106,18 @@
   min-width: 120px;
 }
 
-.font-size-selector {
+.font-size-input {
   min-width: 60px;
+  max-width: 80px;
 }
 
 .font-selector:hover,
-.font-size-selector:hover {
+.font-size-input:hover {
   border-color: #a1a1a1;
 }
 
 .font-selector:focus,
-.font-size-selector:focus {
+.font-size-input:focus {
   outline: none;
   border-color: #007acc;
 }

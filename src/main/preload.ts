@@ -2,8 +2,10 @@ import { contextBridge, ipcRenderer } from 'electron';
 
 export interface ElectronAPI {
   onMenuAction: (callback: (action: string, data?: any) => void) => void;
-  showSaveDialog: () => Promise<Electron.SaveDialogReturnValue>;
+  showSaveDialog: (documentTitle?: string) => Promise<Electron.SaveDialogReturnValue>;
   showExportDialog: (format: string) => Promise<Electron.SaveDialogReturnValue>;
+  showOpenDialog: () => Promise<Electron.OpenDialogReturnValue>;
+  saveFile: (filePath: string, content: string, encoding?: string) => Promise<void>;
   removeMenuListener: (callback: (action: string, data?: any) => void) => void;
 }
 
@@ -19,8 +21,10 @@ const electronAPI: ElectronAPI = {
     ];
   },
   
-  showSaveDialog: () => ipcRenderer.invoke('show-save-dialog'),
+  showSaveDialog: (documentTitle?: string) => ipcRenderer.invoke('show-save-dialog', documentTitle),
   showExportDialog: (format) => ipcRenderer.invoke('show-export-dialog', format),
+  showOpenDialog: () => ipcRenderer.invoke('show-open-dialog'),
+  saveFile: (filePath, content, encoding = 'utf8') => ipcRenderer.invoke('save-file', filePath, content, encoding),
   
   removeMenuListener: (callback) => {
     ipcRenderer.removeAllListeners('menu-new-document');

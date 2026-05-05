@@ -163,9 +163,17 @@ electron_1.app.on('activate', () => {
         createWindow();
     }
 });
-electron_1.ipcMain.handle('show-save-dialog', async () => {
+electron_1.ipcMain.handle('show-save-dialog', async (_, documentTitle = 'Untitled Document') => {
+    // Sanitize filename: remove invalid characters and limit length
+    const sanitizedTitle = documentTitle
+        .replace(/[<>:"/\\|?*]/g, '') // Remove invalid characters
+        .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+        .trim() || 'Untitled Document';
     const result = await electron_1.dialog.showSaveDialog(mainWindow, {
+        defaultPath: sanitizedTitle,
         filters: [
+            { name: 'Word Documents', extensions: ['doc'] },
+            { name: 'Word Clone Documents', extensions: ['json'] },
             { name: 'Text Files', extensions: ['txt'] },
             { name: 'Markdown Files', extensions: ['md'] },
             { name: 'All Files', extensions: ['*'] },
@@ -179,7 +187,34 @@ electron_1.ipcMain.handle('show-export-dialog', async (_, format) => {
         : [{ name: 'Word Documents', extensions: ['docx'] }];
     const result = await electron_1.dialog.showSaveDialog(mainWindow, {
         filters,
-        defaultPath: `document.${format}`,
+    });
+    return result;
+});
+electron_1.ipcMain.handle('save-file', async (_, filePath, content, encoding = 'utf8') => {
+    try {
+        const fs = require('fs').promises;
+        if (encoding === 'base64') {
+            const buffer = Buffer.from(content, 'base64');
+            await fs.writeFile(filePath, buffer);
+        }
+        else {
+            await fs.writeFile(filePath, content, encoding);
+        }
+        return { success: true };
+    }
+    catch (error) {
+        throw new Error(`Failed to save file: ${error}`);
+    }
+});
+electron_1.ipcMain.handle('show-open-dialog', async () => {
+    const result = await electron_1.dialog.showOpenDialog(mainWindow, {
+        filters: [
+            { name: 'Word Documents', extensions: ['doc', 'docx'] },
+            { name: 'Word Clone Documents', extensions: ['json'] },
+            { name: 'Text Files', extensions: ['txt'] },
+            { name: 'All Files', extensions: ['*'] },
+        ],
+        properties: ['openFile'],
     });
     return result;
 });

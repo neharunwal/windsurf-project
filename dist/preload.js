@@ -12,8 +12,10 @@ const electronAPI = {
             electron_1.ipcRenderer.on('menu-export-docx', () => callback('export-docx')),
         ];
     },
-    showSaveDialog: () => electron_1.ipcRenderer.invoke('show-save-dialog'),
+    showSaveDialog: (documentTitle) => electron_1.ipcRenderer.invoke('show-save-dialog', documentTitle),
     showExportDialog: (format) => electron_1.ipcRenderer.invoke('show-export-dialog', format),
+    showOpenDialog: () => electron_1.ipcRenderer.invoke('show-open-dialog'),
+    saveFile: (filePath, content, encoding = 'utf8') => electron_1.ipcRenderer.invoke('save-file', filePath, content, encoding),
     removeMenuListener: (callback) => {
         electron_1.ipcRenderer.removeAllListeners('menu-new-document');
         electron_1.ipcRenderer.removeAllListeners('menu-open-file');

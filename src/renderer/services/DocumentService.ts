@@ -1,4 +1,5 @@
 import { saveAs } from 'file-saver';
+import { Document as DocxDocument, Packer, Paragraph, TextRun } from 'docx';
 
 export interface Collaborator {
   id: string;
@@ -19,23 +20,54 @@ export interface Document {
 }
 
 export class DocumentService {
+  private convertToRTF(content: string): string {
+    // Convert HTML content to RTF format
+    let rtf = '{\\rtf1\\ansi\\deff0';
+    rtf += '{\\fonttbl{\\f0 Times New Roman;}}';
+    rtf += '\\f0\\fs24 ';
+    
+    // Simple conversion - strip HTML tags and convert to RTF
+    const plainText = content.replace(/<[^>]*>/g, '');
+    rtf += plainText.replace(/\n/g, '\\par ');
+    
+    rtf += '}';
+    return rtf;
+  }
+
   async saveToFile(document: Document, filePath: string): Promise<void> {
     try {
-      const documentData = {
-        ...document,
-        lastModified: document.lastModified.toISOString(),
-      };
+      const isDocFile = filePath.endsWith('.doc');
       
-      const content = JSON.stringify(documentData, null, 2);
-      
-      if (typeof window !== 'undefined' && window.electronAPI) {
-        // In Electron environment
-        const fs = require('fs').promises;
-        await fs.writeFile(filePath, content, 'utf8');
+      if (isDocFile) {
+        // Save as RTF format (Microsoft Word compatible)
+        const content = document.content || '';
+        const rtfContent = this.convertToRTF(content);
+        
+        if (typeof window !== 'undefined' && window.electronAPI) {
+          // In Electron environment - save as RTF
+          await window.electronAPI.saveFile(filePath, rtfContent, 'utf8');
+        } else {
+          // In browser environment
+          const blob = new Blob([rtfContent], { type: 'application/rtf' });
+          saveAs(blob, filePath);
+        }
       } else {
-        // In browser environment
-        const blob = new Blob([content], { type: 'application/json' });
-        saveAs(blob, filePath);
+        // Save as JSON (native format)
+        const documentData = {
+          ...document,
+          lastModified: document.lastModified.toISOString(),
+        };
+        
+        const content = JSON.stringify(documentData, null, 2);
+        
+        if (typeof window !== 'undefined' && window.electronAPI) {
+          // In Electron environment - use the proper API
+          await window.electronAPI.saveFile(filePath, content);
+        } else {
+          // In browser environment
+          const blob = new Blob([content], { type: 'application/json' });
+          saveAs(blob, filePath);
+        }
       }
     } catch (error) {
       throw new Error(`Failed to save document: ${error}`);
@@ -45,6 +77,7 @@ export class DocumentService {
   async loadFromFile(filePath: string): Promise<Document> {
     try {
       let content: string;
+      let isDocFile = filePath.endsWith('.doc');
       
       if (typeof window !== 'undefined' && window.electronAPI) {
         // In Electron environment
@@ -56,14 +89,43 @@ export class DocumentService {
         content = await response.text();
       }
       
-      const documentData = JSON.parse(content);
-      
-      return {
-        ...documentData,
-        lastModified: new Date(documentData.lastModified),
-      };
+      if (isDocFile) {
+        // Load .doc file (RTF format)
+        const plainText = this.convertRTFToText(content);
+        const fileName = filePath.split('/').pop()?.replace('.doc', '') || 'Untitled Document';
+        return {
+          id: Date.now().toString(),
+          title: fileName,
+          content: plainText,
+          lastModified: new Date(),
+          collaborators: []
+        };
+      } else {
+        // Load JSON file
+        const documentData = JSON.parse(content);
+        return {
+          ...documentData,
+          lastModified: new Date(documentData.lastModified),
+        };
+      }
     } catch (error) {
       throw new Error(`Failed to load document: ${error}`);
+    }
+  }
+
+  private convertRTFToText(rtfContent: string): string {
+    // Simple RTF to text conversion
+    try {
+      // Remove RTF header and formatting
+      let text = rtfContent.replace(/{\\rtf1[^{]*}/, '');
+      text = text.replace(/\\[a-z]+\d*/g, '');
+      text = text.replace(/[{}]/g, '');
+      text = text.replace(/\\par/g, '\n');
+      text = text.trim();
+      return text;
+    } catch {
+      // Fallback: return original content if RTF parsing fails
+      return rtfContent;
     }
   }
 

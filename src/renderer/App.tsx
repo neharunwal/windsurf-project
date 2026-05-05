@@ -42,24 +42,23 @@ const App: React.FC = () => {
   };
 
   const handleOpenDocument = async () => {
-    // This will trigger the file open dialog
-    if (window.electronAPI) {
-      // The menu action will handle this
+    try {
+      const result = await window.electronAPI.showOpenDialog();
+      if (!result.canceled && result.filePaths && result.filePaths.length > 0) {
+        const filePath = result.filePaths[0];
+        const loadedDocument = await documentService.loadFromFile(filePath);
+        setDocument(loadedDocument);
+        setCurrentFilePath(filePath);
+        setIsModified(false);
+      }
+    } catch (error) {
+      console.error('Failed to open document:', error);
+      alert('Failed to open document');
     }
   };
 
   const handleSaveDocument = async () => {
     await handleSave();
-  };
-
-  const handleFontFamilyChange = (font: string) => {
-    // This will be implemented to change the font in the editor
-    console.log('Font family changed to:', font);
-  };
-
-  const handleFontSizeChange = (size: string) => {
-    // This will be implemented to change the font size in the editor
-    console.log('Font size changed to:', size);
   };
 
   const handleMenuAction = useCallback(async (action: string, data?: any) => {
@@ -117,15 +116,20 @@ const App: React.FC = () => {
 
   const handleSaveAs = async () => {
     try {
-      const result = await window.electronAPI.showSaveDialog();
-      if (!result.canceled && result.filePath) {
-        await documentService.saveToFile(document, result.filePath);
-        setCurrentFilePath(result.filePath);
-        setIsModified(false);
+      if (window.electronAPI) {
+        const result = await window.electronAPI.showSaveDialog(document.title);
+        if (!result.canceled && result.filePath) {
+          await documentService.saveToFile(document, result.filePath);
+          setCurrentFilePath(result.filePath);
+          setIsModified(false);
+          alert(`Document saved to: ${result.filePath}`);
+        }
+      } else {
+        alert('Electron API not available');
       }
     } catch (error) {
       console.error('Failed to save document:', error);
-      alert('Failed to save document');
+      alert(`Failed to save document: ${error}`);
     }
   };
 
@@ -179,8 +183,6 @@ const App: React.FC = () => {
         onNewDocument={handleNewDocument}
         onOpenDocument={handleOpenDocument}
         onSaveDocument={handleSaveDocument}
-        onFontFamilyChange={handleFontFamilyChange}
-        onFontSizeChange={handleFontSizeChange}
       />
       
       <div className="main-content">
