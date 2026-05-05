@@ -1,0 +1,7 @@
+{
+  "id": "demo-1",
+  "title": "Welcome to Word Clone!",
+  "content": "<h1>Welcome to Word Clone!</h1><p>This is a <strong>Microsoft Word-like</strong> desktop application built with modern web technologies.</p><h2>Features</h2><ul><li><em>Rich text editing</em> with formatting options</li><li>Document <strong>save and load</strong> functionality</li><li>Export to <u>PDF, DOCX, and Markdown</u></li><li>Real-time <strong>collaboration</strong> features</li><li>Cross-platform <em>desktop application</em></li></ul><h2>Getting Started</h2><p>Start typing in the editor to create your document. Use the toolbar for formatting options, and access file operations through the menu bar.</p><p><strong>Enjoy using Word Clone!</strong></p>",
+  "lastModified": "2026-05-04T21:18:00.000Z",
+  "collaborators": []
+}
